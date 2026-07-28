@@ -7,7 +7,7 @@
 **A standalone music player for your Jellyfin server, on your watch.**
 
 Browse your library, stream over Wi-Fi or LTE, and download albums for offline
-listening on a run. No phone required.
+listening. No phone required.
 
 </div>
 
@@ -23,19 +23,16 @@ listening on a run. No phone required.
 
 ## Features
 
-- **Browse by album artist, artist, or album**, plus search — the same hierarchy you
-  already know from the Jellyfin web UI, with cover art.
+- **Browse by album artist, artist, or album**, plus search — the same hierarchy used by
+  the Jellyfin web UI, with cover art.
 - **Stream or download.** Downloaded music lives on the watch and plays with no server
   and no phone in range.
-- **Downloads use the same browse hierarchy**, filtered to what you actually have, rather
-  than a separate flat list.
 - **Rotating-crown scrubbing** in Now Playing, against a progress ring around the bezel,
   with resume for long tracks.
 - **Choose your quality.** Opus, AAC, MP3, or the original file, at 96–256 kbps, set
   independently for streaming and for downloads.
-- **Download when it suits you** — charging and on Wi-Fi, Wi-Fi only, or anytime.
-- **Never blares from the watch speaker.** Playback waits for headphones unless you
-  explicitly allow the speaker in Settings.
+- **Control when downloads happen.** Settings allow downloading only when charging and on
+  Wi-Fi, Wi-Fi only, or anytime.
 - Playback progress reports back to Jellyfin, so your server knows what you played.
 
 ## Requirements
