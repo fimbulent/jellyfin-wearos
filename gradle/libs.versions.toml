@@ -1,0 +1,71 @@
+[versions]
+javaVersion = "17"
+kotlinJvmTarget = "17"
+# Drives the compose-compiler plugin. We use AGP's built-in Kotlin (android.builtInKotlin
+# =true), not the standalone kotlin("android") plugin — the latter is incompatible with
+# AGP 9's new DSL at any version. 2.4.10 is needed because the compose plugin must be new
+# enough to pair with AGP 9.1.1 + KSP 2.3.x.
+kotlin = "2.4.10"
+agp = "9.1.1"
+# KSP decoupled from the Kotlin compiler version at 2.3.0 (no longer <kotlin>-<ksp>).
+# 2.3.x is also the first line that works with AGP's built-in Kotlin; the older
+# 2.2.20-2.0.4 fails configuration with "KSP is not compatible with built-in Kotlin".
+ksp = "2.3.10"
+coroutines = "1.10.2"
+wear-compose = "1.7.0-alpha06"
+media3 = "1.10.1"
+room = "2.8.4"
+# 1.9.x requires a Jellyfin server >= 12.0; homeserver runs 10.10.7. Do not bump.
+jellyfin = "1.8.12"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+
+[libraries]
+androidx-core-ktx = "androidx.core:core-ktx:1.16.0"
+androidx-activity-compose = "androidx.activity:activity-compose:1.10.1"
+androidx-lifecycle-viewmodel-compose = "androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4"
+androidx-lifecycle-service = "androidx.lifecycle:lifecycle-service:2.9.4"
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+# Media3 session callbacks return Guava ListenableFuture; this adapts them to coroutines.
+kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "coroutines" }
+okhttp = "com.squareup.okhttp3:okhttp:4.12.0"
+
+wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
+wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
+wear-compose-navigation = { module = "androidx.wear.compose:compose-navigation", version.ref = "wear-compose" }
+compose-ui-tooling-preview = "androidx.compose.ui:ui-tooling-preview:1.9.4"
+compose-ui-tooling = "androidx.compose.ui:ui-tooling:1.9.4"
+wear-ongoing = "androidx.wear:wear-ongoing:1.0.0"
+wear-tooling-preview = "androidx.wear:wear-tooling-preview:1.0.0"
+# For androidx.wear.input.RemoteInputIntentHelper — the Wear-native text entry picker
+# (keyboard / voice / canned replies), which beats a raw IME on a watch.
+wear-input = "androidx.wear:wear-input:1.2.0"
+
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }
+
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+
+androidx-datastore-preferences = "androidx.datastore:datastore-preferences:1.2.1"
+androidx-work-runtime-ktx = "androidx.work:work-runtime-ktx:2.11.2"
+coil-compose = "io.coil-kt.coil3:coil-compose:3.5.0"
+coil-network-okhttp = "io.coil-kt.coil3:coil-network-okhttp:3.5.0"
+jellyfin-core = { module = "org.jellyfin.sdk:jellyfin-core", version.ref = "jellyfin" }
+# The SDK logs through io.github.oshai:kotlin-logging, whose *android* artifact ships
+# slf4j-backed classes but declares no slf4j dependency in its POM. Without a binding the
+# first API call dies with NoClassDefFoundError: org/slf4j/LoggerFactory. slf4j-android
+# routes it to logcat.
+slf4j-api = "org.slf4j:slf4j-api:2.0.17"
+slf4j-android = "uk.uuid.slf4j:slf4j-android:2.0.17-0"
+
+junit = "junit:junit:4.13.2"
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+androidx-test-ext-junit = "androidx.test.ext:junit:1.3.0"
+androidx-test-runner = "androidx.test:runner:1.7.0"
