@@ -153,7 +153,23 @@ private fun MainNavHost(
 
   LaunchedEffect(Unit) { appViewModel.connectPlayback() }
 
-  fun play(tracks: List<TrackEntity>, index: Int) {
+  val requireHeadphones by settingsViewModel.requireHeadphones.collectAsState()
+
+  /**
+   * [HeadphoneGatePlayer] already refuses to start without headphones, but silently — it
+   * runs in the service with no way to put anything on screen. Catching it here as well,
+   * where an Activity is in the foreground and can legally launch one, is what turns
+   * "nothing happened" into the Bluetooth picker.
+   */
+  fun startPlayback(start: () -> Unit) {
+    if (AudioOutput.playbackBlocked(context, requireHeadphones)) {
+      AudioOutput.openBluetoothSettings(context)
+    } else {
+      start()
+    }
+  }
+
+  fun play(tracks: List<TrackEntity>, index: Int) = startPlayback {
     appViewModel.playback.play(tracks.map { it.id }, index)
     navController.navigate(Nav.NOW_PLAYING)
   }
@@ -261,7 +277,14 @@ private fun MainNavHost(
     composable(Nav.NOW_PLAYING) {
       NowPlayingScreen(
         state = playbackState,
-        onPlayPause = appViewModel.playback::togglePlayPause,
+        // Pausing is always allowed; only resuming has to clear the gate.
+        onPlayPause = {
+          if (playbackState.isPlaying) {
+            appViewModel.playback.togglePlayPause()
+          } else {
+            startPlayback { appViewModel.playback.togglePlayPause() }
+          }
+        },
         onNext = { appViewModel.playback.next() },
         onPrevious = { appViewModel.playback.previous() },
         onSeek = { appViewModel.playback.seekTo(it) },
@@ -296,9 +319,8 @@ private fun MainNavHost(
 }
 
 /**
- * Action row at the top of an album. Shows a Bluetooth prompt instead of playing when
- * there is no audio output — hitting play with nothing connected otherwise looks like
- * the app is simply broken.
+ * Action row at the top of an album. Playing goes through `startPlayback`, which handles
+ * the no-headphones case for every play entry point rather than just this one.
  */
 @Composable
 private fun AlbumActions(
@@ -308,7 +330,6 @@ private fun AlbumActions(
   onDownload: () -> Unit,
   onDelete: () -> Unit,
 ) {
-  val context = LocalContext.current
   val allDownloaded = tracks.isNotEmpty() && tracks.all { it.downloadState == DownloadState.COMPLETE }
 
   Column(
@@ -320,13 +341,7 @@ private fun AlbumActions(
       title = "Play all",
       subtitle = "${tracks.size} tracks",
       showArtwork = false,
-      onClick = {
-        if (AudioOutput.status(context).shouldPromptForBluetooth) {
-          AudioOutput.openBluetoothSettings(context)
-        } else {
-          onPlayAll()
-        }
-      },
+      onClick = onPlayAll,
     )
     if (!downloadsOnly) {
       MediaRow(

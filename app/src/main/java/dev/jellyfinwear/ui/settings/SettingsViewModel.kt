@@ -31,6 +31,7 @@ class SettingsViewModel(
   val downloadFormat = settings.downloadFormat.stateIn(viewModelScope, SharingStarted.Eagerly, AudioFormat.OPUS)
   val downloadBitrate = settings.downloadBitrate.stateIn(viewModelScope, SharingStarted.Eagerly, 128_000)
   val downloadPolicy = settings.downloadPolicy.stateIn(viewModelScope, SharingStarted.Eagerly, DownloadPolicy.CHARGING_AND_UNMETERED)
+  val requireHeadphones = settings.requireHeadphones.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
   val downloadedCount: StateFlow<Int> = library.downloadedCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -55,6 +56,8 @@ class SettingsViewModel(
     // would silently throw away everything the user had lined up.
     downloads.reschedule()
   }
+
+  fun setRequireHeadphones(value: Boolean) = viewModelScope.launch { settings.setRequireHeadphones(value) }
 
   fun deleteAllDownloads() {
     viewModelScope.launch {

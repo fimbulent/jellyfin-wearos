@@ -17,27 +17,28 @@ import android.provider.Settings
 object AudioOutput {
 
   data class Status(
-    val hasBluetooth: Boolean,
+    /** Headphones — Bluetooth, BLE or wired — are connected right now. */
+    val hasHeadphones: Boolean,
     val hasSpeaker: Boolean,
-  ) {
-    /**
-     * Send the user to Bluetooth settings whenever no headphones are connected, even
-     * though the watch has a speaker.
-     *
-     * Deliberate product decision: music through a watch speaker sounds bad and is a good
-     * way to broadcast what you are listening to by accident. [hasSpeaker] is still
-     * reported so callers can explain *why* nothing will play.
-     */
-    val shouldPromptForBluetooth: Boolean get() = !hasBluetooth
-  }
+  )
+
+  /**
+   * Whether playback must be refused right now.
+   *
+   * The check has to be made at the moment of playing rather than cached: headphones come
+   * and go, and a stale answer either blocks playback that would have been fine or lets
+   * the watch speaker blare.
+   */
+  fun playbackBlocked(context: Context, requireHeadphones: Boolean): Boolean =
+    requireHeadphones && !status(context).hasHeadphones
 
   fun status(context: Context): Status {
     if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT)) {
-      return Status(hasBluetooth = false, hasSpeaker = false)
+      return Status(hasHeadphones = false, hasSpeaker = false)
     }
     val audioManager = context.getSystemService(AudioManager::class.java)
     val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-    val bluetoothTypes = setOf(
+    val headphoneTypes = setOf(
       AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
       AudioDeviceInfo.TYPE_BLE_HEADSET,
       AudioDeviceInfo.TYPE_BLE_SPEAKER,
@@ -46,7 +47,7 @@ object AudioOutput {
       AudioDeviceInfo.TYPE_WIRED_HEADSET,
     )
     return Status(
-      hasBluetooth = devices.any { it.type in bluetoothTypes },
+      hasHeadphones = devices.any { it.type in headphoneTypes },
       hasSpeaker = devices.any { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER },
     )
   }

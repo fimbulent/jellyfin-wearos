@@ -31,6 +31,7 @@ fun SettingsScreen(
   val downloadFormat by viewModel.downloadFormat.collectAsState()
   val downloadBitrate by viewModel.downloadBitrate.collectAsState()
   val policy by viewModel.downloadPolicy.collectAsState()
+  val requireHeadphones by viewModel.requireHeadphones.collectAsState()
 
   val state = rememberTransformingLazyColumnState()
   ScreenScaffold(scrollState = state) { contentPadding: PaddingValues ->
@@ -39,6 +40,16 @@ fun SettingsScreen(
       contentPadding = contentPadding,
       modifier = Modifier.fillMaxSize(),
     ) {
+      item { ListHeader { Text("Playback") } }
+      item {
+        MediaRow(
+          title = "Require headphones",
+          subtitle = if (requireHeadphones) "On · never the watch speaker" else "Off · watch speaker allowed",
+          showArtwork = false,
+          onClick = { viewModel.setRequireHeadphones(!requireHeadphones) },
+        )
+      }
+
       item { ListHeader { Text("Streaming") } }
       item {
         MediaRow(

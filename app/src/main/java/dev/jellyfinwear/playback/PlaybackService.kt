@@ -55,6 +55,8 @@ class PlaybackService : MediaLibraryService() {
   private var lastKnownPositionMs: Long = 0
   /** Mirrors the streaming-quality setting so playback reporting can label direct play. */
   @Volatile private var streamFormatIsTranscoded: Boolean = true
+  /** Mirrors the "require headphones" setting for [HeadphoneGatePlayer]. */
+  @Volatile private var requireHeadphones: Boolean = true
 
   override fun onCreate() {
     super.onCreate()
@@ -86,6 +88,9 @@ class PlaybackService : MediaLibraryService() {
     scope.launch {
       container.settings.streamFormat.collect { streamFormatIsTranscoded = it.isTranscoded }
     }
+    scope.launch {
+      container.settings.requireHeadphones.collect { requireHeadphones = it }
+    }
 
     val openApp = PendingIntent.getActivity(
       this,
@@ -96,7 +101,13 @@ class PlaybackService : MediaLibraryService() {
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    session = MediaLibrarySession.Builder(this, player, LibrarySessionCallback())
+    // The session is built over the gate, not the raw player, so the notification, the
+    // watch-face chip and Bluetooth controls are covered too — not just the app's own UI.
+    val gatedPlayer = HeadphoneGatePlayer(player) {
+      AudioOutput.playbackBlocked(this, requireHeadphones)
+    }
+
+    session = MediaLibrarySession.Builder(this, gatedPlayer, LibrarySessionCallback())
       .setSessionActivity(openApp)
       .build()
 

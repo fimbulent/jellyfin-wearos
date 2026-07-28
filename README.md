@@ -34,6 +34,8 @@ listening on a run. No phone required.
 - **Choose your quality.** Opus, AAC, MP3, or the original file, at 96–256 kbps, set
   independently for streaming and for downloads.
 - **Download when it suits you** — charging and on Wi-Fi, Wi-Fi only, or anytime.
+- **Never blares from the watch speaker.** Playback waits for headphones unless you
+  explicitly allow the speaker in Settings.
 - Playback progress reports back to Jellyfin, so your server knows what you played.
 
 ## Requirements
@@ -44,17 +46,29 @@ listening on a run. No phone required.
 
 ## Installing
 
-There are no prebuilt releases yet, so build the APK first — see
-[Building from source](#building-from-source).
+There are no prebuilt releases yet, so you install over ADB from a machine that can build
+the app. You need **JDK 21** and the **Android SDK** (`compileSdk 37`, build-tools 37).
 
-Then enable debugging on the watch: **Settings → System → About → Versions**, tap **Build
-number** seven times, then in **Settings → Developer options** turn on **ADB debugging**
-and **Debug over Wi-Fi**. The latter shows an IP address and port.
+**1. Put the watch into wireless debugging.** On the watch, open **Settings → System →
+About → Versions** and tap **Build number** seven times. Then in **Settings → Developer
+options**, turn on **ADB debugging** and **Debug over Wi-Fi**. The latter shows an IP
+address and port once it connects.
+
+**2. Connect, build, install.** Use a release build — a debug build is noticeably slower
+on watch hardware and about 15 MB larger.
 
 ```bash
 adb connect <watch-ip>:<port>
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
+
+Accept the pairing prompt on the watch the first time. Release builds are signed with the
+standard debug key so they install without any keystore setup, and upgrades stay in place —
+you keep your session, library and downloads. That also means these builds are for
+sideloading only; a real key would be needed to distribute them.
+
+Building on NixOS needs one extra flag — see [NOTES.md](NOTES.md#nixos).
 
 ## First run
 
@@ -69,10 +83,11 @@ written to disk.
 
 ## Things worth knowing
 
-**Playback requires Bluetooth headphones.** The watch has a speaker, but tapping play with
-nothing connected opens Bluetooth settings instead of playing through it. Music through a
-watch speaker sounds bad and broadcasts what you are listening to, so this is a deliberate
-choice rather than a missing feature.
+**Playback requires headphones, by default.** The watch has a speaker, but music through it
+sounds bad and broadcasts what you are listening to. So with nothing connected, pressing
+play opens the Bluetooth picker instead of starting. This holds for the media notification
+and Bluetooth controls too, not just the app's own buttons. If you do want the speaker, turn
+off **Settings → Playback → Require headphones**.
 
 **A completed download always wins over streaming**, whatever the current quality setting
 says — you asked for it to be on the watch, so it plays from the watch. If the file has
@@ -91,26 +106,21 @@ to download selectively.
 - The access token is stored unencrypted in app-private storage. `androidx.security-crypto`
   is deprecated with no successor. It is app-private on a lock-protected watch and is a
   revocable token rather than your password, but it is worth knowing.
-- The APK is around 53 MB, dominated by dex. Code shrinking is not enabled yet.
+- The APK is large for a watch — about 39 MB for a release build, dominated by dex. Code
+  shrinking is not enabled yet.
 - Jellyfin 12.0 and newer are not supported; the client SDK is pinned for 10.10.x.
-
-## Building from source
-
-You need **JDK 21** and the **Android SDK** with `compileSdk 37` and build-tools 37.
-
-```bash
-./gradlew :app:assembleDebug
-```
-
-The APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
-
-Building on NixOS needs one extra flag — see [NOTES.md](NOTES.md#nixos).
 
 ## Development
 
 [NOTES.md](NOTES.md) covers the architecture, the test setup, and the Jellyfin server
 behaviour the implementation depends on — including several counter-intuitive findings
 (measured, not documented) that explain why the code looks the way it does.
+
+## LLM Disclosure
+
+This project was written with heavy LLM assistance. Much of the code, tests and
+documentation was generated that way, then reviewed and exercised on a real watch
+against a real server.
 
 ## License
 

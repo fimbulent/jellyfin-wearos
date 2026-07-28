@@ -3,6 +3,7 @@ package dev.jellyfinwear.data.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -65,6 +66,7 @@ class SettingsRepository(private val context: Context) {
     val DOWNLOAD_FORMAT = stringPreferencesKey("download_format")
     val DOWNLOAD_BITRATE = intPreferencesKey("download_bitrate")
     val DOWNLOAD_POLICY = stringPreferencesKey("download_policy")
+    val REQUIRE_HEADPHONES = booleanPreferencesKey("require_headphones")
   }
 
   private val data get() = context.settingsDataStore.data
@@ -88,6 +90,13 @@ class SettingsRepository(private val context: Context) {
     prefs[Keys.DOWNLOAD_POLICY]?.let { runCatching { DownloadPolicy.valueOf(it) }.getOrNull() }
       ?: DownloadPolicy.CHARGING_AND_UNMETERED
   }
+
+  /**
+   * Whether playback refuses to start unless headphones are connected. On by default:
+   * music through a watch speaker sounds bad and broadcasts what you are listening to, so
+   * the speaker is opt-in rather than the fallback you get by accident.
+   */
+  val requireHeadphones: Flow<Boolean> = data.map { it[Keys.REQUIRE_HEADPHONES] ?: true }
 
   private fun Preferences.format(key: Preferences.Key<String>, fallback: AudioFormat) =
     this[key]?.let { runCatching { AudioFormat.valueOf(it) }.getOrNull() } ?: fallback
@@ -127,6 +136,7 @@ class SettingsRepository(private val context: Context) {
   suspend fun setDownloadFormat(value: AudioFormat) = edit { it[Keys.DOWNLOAD_FORMAT] = value.name }
   suspend fun setDownloadBitrate(value: Int) = edit { it[Keys.DOWNLOAD_BITRATE] = value }
   suspend fun setDownloadPolicy(value: DownloadPolicy) = edit { it[Keys.DOWNLOAD_POLICY] = value.name }
+  suspend fun setRequireHeadphones(value: Boolean) = edit { it[Keys.REQUIRE_HEADPHONES] = value }
 
   private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
     context.settingsDataStore.edit(block)

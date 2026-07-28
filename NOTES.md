@@ -28,6 +28,25 @@ under a `downloadState = COMPLETE` filter rather than a parallel set of screens.
 `PlaybackService` is a `MediaLibraryService` rather than a bare `MediaSessionService` so
 the system media UI, the watch-face media chip, and Bluetooth transport controls all work.
 
+### Why the headphone check wraps the player
+
+The "require headphones" rule is enforced by `HeadphoneGatePlayer`, a
+`ForwardingSimpleBasePlayer` the `MediaLibrarySession` is built over, rather than by a
+check on a button.
+
+It lived in the UI first — a single `onClick` on the album screen — and did not work. Play
+a track from a track row, from Now Playing, from the media notification, from the
+watch-face chip or from Bluetooth controls, and none of it went near that check, so the
+watch speaker played anyway. Those routes talk straight to the `MediaSession`; the app's
+own screens are only one of them. Gating the player is what makes the rule hold for all of
+them at once, because the session has no other player to reach.
+
+The UI check still exists, for a different reason: the gate refuses silently, since a
+background service cannot legally start an Activity. `MainActivity.startPlayback` catches
+the same condition while an Activity is in the foreground and opens the Bluetooth picker,
+turning "nothing happened" into something actionable. Only *starting* is gated — pause,
+seek and skip pass through untouched.
+
 ## Server behaviour this depends on
 
 Measured against a real Jellyfin 10.10.7 instance, not read from docs. Several of these
