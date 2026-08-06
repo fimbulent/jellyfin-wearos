@@ -38,7 +38,7 @@ listening. No phone required.
 ## Requirements
 
 - **Wear OS 4 or newer** (developed and tested on a Pixel Watch 4, Wear OS 6)
-- **Jellyfin 10.10.x** (tested against 10.10.7)
+- **Jellyfin 10.11.x or 10.10.x** (developed against 10.10.7, updated for 10.11.11)
 - **Bluetooth headphones** — see [Things worth knowing](#things-worth-knowing)
 
 ## Installing
@@ -105,7 +105,7 @@ to download selectively.
   revocable token rather than your password, but it is worth knowing.
 - The APK is large for a watch — about 39 MB for a release build, dominated by dex. Code
   shrinking is not enabled yet.
-- Jellyfin 12.0 and newer are not supported; the client SDK is pinned for 10.10.x.
+- Jellyfin 12.0 and newer are not supported; the client SDK is pinned for 10.11.x.
 
 ## Development
 

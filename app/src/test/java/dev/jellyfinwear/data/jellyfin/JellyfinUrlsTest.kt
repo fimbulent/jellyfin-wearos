@@ -165,7 +165,10 @@ class JellyfinUrlsTest {
     // deviceId ties the transcode session to this install; without it the server cannot
     // clean up abandoned transcodes.
     val url = JellyfinUrls.downloadUrl(config, trackId, AudioFormat.OPUS, 128_000)
-    assertTrue(url, url.contains("api_key=tok3n"))
+    assertTrue(url, url.contains("ApiKey=tok3n"))
+    // Not the legacy spelling: a 10.11 server with legacy auth disabled rejects api_key,
+    // and its removal is scheduled. ApiKey works from 10.8 onwards.
+    assertTrue(url, !url.contains("api_key="))
     assertTrue(url, url.contains("deviceId=device-1"))
     assertTrue(url, url.contains("userId=user-1"))
   }
@@ -174,7 +177,7 @@ class JellyfinUrlsTest {
   fun `query values are url encoded`() {
     val awkward = config.copy(token = "a b+c/d", deviceId = "id&x")
     val url = JellyfinUrls.downloadUrl(awkward, trackId, AudioFormat.OPUS, 128_000)
-    assertTrue(url, url.contains("api_key=a+b%2Bc%2Fd"))
+    assertTrue(url, url.contains("ApiKey=a+b%2Bc%2Fd"))
     assertTrue(url, url.contains("deviceId=id%26x"))
   }
 

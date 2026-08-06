@@ -18,6 +18,13 @@ data class UrlConfig(
  * of the negotiation parameters, and the rules below were established by measuring a real
  * server rather than reading docs.
  *
+ * Auth rides in the `ApiKey` query parameter because these URLs are handed to ExoPlayer,
+ * Coil and the download stack, which fetch them without our HTTP client and so cannot
+ * attach the `Authorization` header. It must be `ApiKey`, not the legacy `api_key`
+ * spelling: 10.11 servers can be configured to reject the legacy auth mechanisms
+ * (`EnableLegacyAuthorization=false`) and their removal is scheduled. `ApiKey` is
+ * accepted from 10.8 onwards, so this costs no compatibility.
+ *
  * Pure Kotlin with no Android imports so it stays JVM-testable.
  */
 object JellyfinUrls {
@@ -32,7 +39,7 @@ object JellyfinUrls {
       put("userId", config.userId)
       put("deviceId", config.deviceId)
       putAll(params)
-      put("api_key", config.token)
+      put("ApiKey", config.token)
     }
     return "${config.baseUrl}/Audio/$trackId/universal?" + query.toQueryString()
   }
@@ -66,7 +73,7 @@ object JellyfinUrls {
         "audioCodec" to format.codec,
         "segmentContainer" to "mp4",
         "maxStreamingBitrate" to bitrate.toString(),
-        "api_key" to config.token,
+        "ApiKey" to config.token,
       )
       "${config.baseUrl}/Audio/$trackId/main.m3u8?" + query.toQueryString()
     }
@@ -163,7 +170,7 @@ object JellyfinUrls {
   fun staticUrl(config: UrlConfig, trackId: String): String =
     "${config.baseUrl}/Audio/$trackId/stream?" + mapOf(
       "static" to "true",
-      "api_key" to config.token,
+      "ApiKey" to config.token,
     ).toQueryString()
 
   /**

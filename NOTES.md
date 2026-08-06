@@ -50,7 +50,20 @@ seek and skip pass through untouched.
 ## Server behaviour this depends on
 
 Measured against a real Jellyfin 10.10.7 instance, not read from docs. Several of these
-are counter-intuitive and are the reason the code looks the way it does.
+are counter-intuitive and are the reason the code looks the way it does. The 10.11
+release notes document no changes to the audio endpoints, so these behaviours are
+expected to hold on 10.11.x, but they have not been re-measured — re-run
+`scripts/devicetest.sh` against an upgraded server to confirm.
+
+**10.11 can disable the legacy auth mechanisms.** The hand-built URLs authenticate with
+the `ApiKey` query parameter, not the legacy `api_key` spelling: 10.11 adds an
+`EnableLegacyAuthorization=false` server option that rejects the old names, and their
+removal is scheduled. `ApiKey` is accepted from 10.8 onwards. The SDK's own calls use
+the `Authorization: MediaBrowser` header, which is the non-deprecated mechanism.
+
+**10.11 answers 503 during startup, restart and shutdown** (with a `Retry-After`
+header). `JellyfinClient` maps this to "Server is starting, try again" in probe and
+login rather than misreporting it as "not a Jellyfin server".
 
 **`static=true` ignores `container`.** `/Audio/{id}/stream?static=true&container=mp3`
 returns the original FLAC bytes with the `Content-Type` header relabelled to `audio/mpeg`.
@@ -116,7 +129,8 @@ DSL at *any* version, and KSP only works with built-in Kotlin from **2.3.x** onw
 older `2.2.20-2.0.4` fails configuration outright). This is why Kotlin 2.4.10 / KSP 2.3.10
 are pinned; an older Kotlin is only viable on a project with no KSP at all.
 
-The Jellyfin SDK must stay on **1.8.12**. 1.9.x requires a Jellyfin server ≥ 12.0.
+The Jellyfin SDK must stay on **1.8.12**, the last of the 1.8.x line, which targets
+server 10.11.x (recommended: 10.11.11). 1.9.x requires a Jellyfin server ≥ 12.0.
 
 The SDK's `kotlin-logging` Android artifact ships slf4j-backed classes but declares no
 slf4j dependency, so `slf4j-api` plus a logcat binding are added explicitly. Without them

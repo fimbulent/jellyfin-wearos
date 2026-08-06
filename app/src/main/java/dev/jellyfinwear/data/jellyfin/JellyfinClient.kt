@@ -22,6 +22,7 @@ sealed class ConnectError(val message: String) {
   object Unreachable : ConnectError("Can't reach server")
   object NotJellyfin : ConnectError("Not a Jellyfin server")
   object BadCredentials : ConnectError("Wrong username or password")
+  object StartingUp : ConnectError("Server is starting, try again")
   class Other(message: String) : ConnectError(message)
 }
 
@@ -86,7 +87,14 @@ class JellyfinClient(
         }
         return@withContext Result.success(ServerProbe(url, info.serverName.orEmpty(), version))
       } catch (e: Exception) {
-        lastError = if (e is InvalidStatusException) ConnectError.NotJellyfin else ConnectError.Unreachable
+        lastError = when {
+          // 10.11+ answers 503 while starting, restarting or shutting down. That is a
+          // Jellyfin server, just not ready yet — "Not a Jellyfin server" would send the
+          // user off to re-check an address that is actually right.
+          (e as? InvalidStatusException)?.status == 503 -> ConnectError.StartingUp
+          e is InvalidStatusException -> ConnectError.NotJellyfin
+          else -> ConnectError.Unreachable
+        }
       }
     }
     Result.failure(ConnectException(lastError))
@@ -107,7 +115,11 @@ class JellyfinClient(
         current = client
         Result.success(ServerSession(baseUrl, token, user.id.toString(), user.name.orEmpty()))
       } catch (e: InvalidStatusException) {
-        val error = if (e.status == 401) ConnectError.BadCredentials else ConnectError.Other("Server error ${e.status}")
+        val error = when (e.status) {
+          401 -> ConnectError.BadCredentials
+          503 -> ConnectError.StartingUp
+          else -> ConnectError.Other("Server error ${e.status}")
+        }
         Result.failure(ConnectException(error))
       } catch (e: Exception) {
         Result.failure(ConnectException(ConnectError.Unreachable))
