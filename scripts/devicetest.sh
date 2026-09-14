@@ -11,6 +11,9 @@
 #
 # Env:
 #   JELLYFIN_TEST_SERVER  server passed to tests that need one (they skip if unset)
+#   JELLYFIN_TEST_KEY     an API key (Dashboard > API Keys); used as the access token
+#   JELLYFIN_TEST_USER    the user's id — a GUID, not the username. The tests seed the
+#                         app's real session with it and the server rejects anything else.
 #   JELLYFIN_TEST_TALKS_ARTIST  optional MusicArtist id whose audio lives in a library
 #                         Jellyfin does not classify as music (collection type "books").
 #                         Enables the regression test for artists with no MusicAlbum.
@@ -40,6 +43,13 @@ export JAVA_HOME
 AAPT2="${ANDROID_AAPT2:-$(sed -n 's/^aapt2\.path=//p' local.properties 2>/dev/null | tail -1)}"
 gradle_args=()
 [[ -n "$AAPT2" ]] && gradle_args+=("-Pandroid.aapt2FromMavenOverride=$AAPT2")
+
+if [[ -n "${JELLYFIN_TEST_USER:-}" ]] \
+   && ! [[ "$JELLYFIN_TEST_USER" =~ ^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$ ]]; then
+  echo "JELLYFIN_TEST_USER must be the user's id (a GUID), not the username: '$JELLYFIN_TEST_USER'" >&2
+  echo "Find it in the Jellyfin dashboard under Users — it is the userId in the page URL." >&2
+  exit 1
+fi
 
 DEVICE="${ANDROID_SERIAL:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}"
 if [[ -z "$DEVICE" ]]; then

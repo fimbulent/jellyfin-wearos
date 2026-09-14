@@ -161,9 +161,18 @@ arguments are absent:
 ```bash
 JELLYFIN_TEST_SERVER=jellyfin.example.net \
 JELLYFIN_TEST_KEY=<api key> \
-JELLYFIN_TEST_USER=<user id> \
+JELLYFIN_TEST_USER=<user GUID> \
 scripts/devicetest.sh
 ```
+
+`JELLYFIN_TEST_USER` is the user's **id**, not the username — the GUID in the page URL
+under Dashboard → Users. The tests seed the app's real session from these arguments, and
+`LibraryFlowTest` puts the previous session back when it finishes; but the server binds
+`userId` as a Guid, so a username here is rejected with 400 on every user-scoped request.
+Passing the username once left a watch where original-quality downloads worked and every
+transcoded one failed with "HTTP 400", because only the transcode URLs carry the user id.
+The script now refuses a non-GUID value, `ServerSession` refuses to be constructed with
+one, and the app treats a malformed stored id as "not signed in".
 
 `scripts/devicetest.sh` exists because `./gradlew :app:connectedDebugAndroidTest` insists
 on the Android SDK's bundled `adb`. Where that binary will not run (see NixOS below), the

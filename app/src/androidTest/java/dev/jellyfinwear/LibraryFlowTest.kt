@@ -5,12 +5,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.jellyfinwear.data.jellyfin.JellyfinUrls
 import dev.jellyfinwear.data.settings.AudioFormat
 import dev.jellyfinwear.data.settings.ServerSession
+import dev.jellyfinwear.data.settings.isJellyfinUserId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -20,8 +22,12 @@ import org.junit.runner.RunWith
  * End-to-end exercise of the real data path on the watch: sign in, refresh the library
  * into Room, read it back, and build the URLs playback and downloading depend on.
  *
- * Seeds a session from an API key (Jellyfin accepts one as an access token), which also
- * leaves the app signed in — useful when driving the UI by hand afterwards.
+ * Seeds a session from an API key (Jellyfin accepts one as an access token). This writes
+ * to the same settings store as the real app, so whatever session was there beforehand is
+ * put back afterwards; only on a watch that was not signed in does the test session stay,
+ * which is handy for driving the UI by hand. `userId` must be the user's GUID, not the
+ * username: the server binds it as a Guid and answers 400 to anything else, and a
+ * username left behind here once broke every transcoded download on a real watch.
  *
  * Skipped unless server/apiKey/userId arguments are supplied.
  */
@@ -32,6 +38,10 @@ class LibraryFlowTest {
   private var configured = false
   private lateinit var baseUrl: String
 
+  /** The session the app had before the test replaced it; restored in [tearDown]. */
+  private var previous: ServerSession? = null
+  private var seeded = false
+
   @Before
   fun setUp() = runTest {
     val args = InstrumentationRegistry.getArguments()
@@ -41,13 +51,28 @@ class LibraryFlowTest {
     configured = server != null && key != null && user != null
     if (!configured) return@runTest
 
+    assertTrue(
+      "userId must be the user's GUID (Dashboard → Users → the id in the URL), was '$user'",
+      isJellyfinUserId(user!!),
+    )
+
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     container = (context.applicationContext as JellyfinWearApp).container
     baseUrl = if (server!!.startsWith("http")) server else "https://$server"
 
-    val session = ServerSession(baseUrl, key!!, user!!, "test")
+    previous = container.settings.session.first()
+    val session = ServerSession(baseUrl, key!!, user, "test")
     container.settings.saveSession(session)
+    seeded = true
     container.jellyfin.restore(session)
+  }
+
+  @After
+  fun tearDown() = runTest {
+    val prior = previous
+    if (!seeded || prior == null) return@runTest
+    container.settings.saveSession(prior)
+    container.jellyfin.restore(prior)
   }
 
   @Test

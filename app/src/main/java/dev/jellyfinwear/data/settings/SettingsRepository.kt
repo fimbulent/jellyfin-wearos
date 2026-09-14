@@ -21,6 +21,29 @@ data class ServerSession(
   val accessToken: String,
   val userId: String,
   val userName: String,
+) {
+  init {
+    require(isJellyfinUserId(userId)) {
+      "userId must be a Jellyfin user id (a GUID), was '$userId'"
+    }
+  }
+}
+
+/**
+ * Whether [value] is shaped like a Jellyfin user id.
+ *
+ * Jellyfin identifies users by GUID, and every user-scoped endpoint binds `userId` as one:
+ * anything else — a username, say — is answered with 400 before the request is looked at.
+ * The SDK's calls are typed and cannot get this wrong, but the hand-built stream and
+ * download URLs in `JellyfinUrls` carry the stored string verbatim, so a malformed id
+ * shows up as every transcode failing with "HTTP 400" while original-quality playback,
+ * which sends no user id, keeps working. Accepts the dashed form the SDK produces and the
+ * 32-hex-digit form Jellyfin's own URLs use.
+ */
+fun isJellyfinUserId(value: String): Boolean = USER_ID_PATTERN.matches(value)
+
+private val USER_ID_PATTERN = Regex(
+  "[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}",
 )
 
 /**
@@ -75,7 +98,11 @@ class SettingsRepository(private val context: Context) {
     val url = prefs[Keys.SERVER_URL]
     val token = prefs[Keys.ACCESS_TOKEN]
     val userId = prefs[Keys.USER_ID]
-    if (url != null && token != null && userId != null) {
+    // A stored id that is not a GUID cannot have come from login (which writes the SDK's
+    // UUID) — it is a session seeded by other means, and honouring it would sign the user
+    // into an app where every transcode fails. Treating it as "no session" sends them to
+    // sign in again, which overwrites it with a good one.
+    if (url != null && token != null && userId != null && isJellyfinUserId(userId)) {
       ServerSession(url, token, userId, prefs[Keys.USER_NAME].orEmpty())
     } else {
       null
